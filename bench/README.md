@@ -126,4 +126,4 @@ Binaries are not linked with `--gc-sections`.
 - KissFFT uses an O(N p) generic butterfly for a prime factor p; N with a prime factor above 1024 (here 1000003) is reported n/a rather than run. KissFFT's real transform needs even N.
 - FFTE 7.0 supports N = 2^a 3^b 5^c only, has no 1-D real routine and fails benchFFT verification at N=2 and N=18 (those cells are recorded as `verify-fail`); it is double precision only. FFTE's Fortran compile (gfortran) is a different compiler front end/back end than the C/C++ libraries (clang).
 - fftchode is built by the repository's own Makefile target (`build/fftchode.o`), so `bench/run.sh` benchmarks whatever `src/fftchode.cpp` currently contains; `ENV.txt` records its sha256.
-- Results are specific to this machine and toolchain; do not compare them with timings from another machine (e.g. the MATLAB timings recorded on a Mac).
+- Results are specific to this machine and toolchain; do not compare them with timings from another machine.

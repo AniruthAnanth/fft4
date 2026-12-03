@@ -11,3 +11,9 @@ docs/*.fdb_latexmk
 docs/*.fls
 docs/*.log
 docs/*.out
+docs/*.toc
+docs/*.synctex.gz
+docs/*.bcf
+docs/*.run.xml
+docs/*.xdv
+.DS_Store
