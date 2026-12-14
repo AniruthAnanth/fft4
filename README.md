@@ -1,6 +1,6 @@
 # fft4
 
-fft4 (Fast Fourier Transform, Cache-Hierarchy Optimized, Deterministic Edition): a single-file, FFTW 3-compatible FFT library built on FFTW 3.3.10.
+fft4: a single-file, FFTW 3-compatible FFT library built on FFTW 3.3.10.
 
 ## Performance
 
