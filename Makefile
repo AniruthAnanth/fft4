@@ -1,4 +1,4 @@
-# fftchode: FFTW 3.3.10-compatible FFT library in one C++ file.
+# fft4: FFTW 3.3.10-compatible FFT library in one C++ file.
 # Fidelity flags: scalar code, no FMA contraction (MATLAB R2026b's FFTW build flags)
 # make predefines CXX (g++) and CC (cc), so ?= never applies: default to clang unless set
 ifeq ($(origin CXX),default)
@@ -16,21 +16,21 @@ FFTW_SHA256  = 56c932549852cddcfafdab3820b0200c7742675be92179e59e6215b340e26467
 
 .PHONY: all lib test test-upstream test-fast test-matlab clean
 
-all: $(BUILD)/fftchode.o
-lib: $(BUILD)/libfftchode.a
+all: $(BUILD)/fft4.o
+lib: $(BUILD)/libfft4.a
 
-$(BUILD)/fftchode.o: src/fftchode.cpp src/fftchode.h
+$(BUILD)/fft4.o: src/fft4.cpp src/fft4.h
 	mkdir -p $(BUILD)
-	$(CXX) -std=c++17 $(CXXFLAGS) $(FFT_DEFS) -pthread -c src/fftchode.cpp -o $@
+	$(CXX) -std=c++17 $(CXXFLAGS) $(FFT_DEFS) -pthread -c src/fft4.cpp -o $@
 
-$(BUILD)/libfftchode.a: $(BUILD)/fftchode.o
+$(BUILD)/libfft4.a: $(BUILD)/fft4.o
 	ar rcs $@ $<
 
-$(BUILD)/fftchode_dump: tests/fft_dump.cpp $(BUILD)/fftchode.o
-	$(CXX) -std=c++17 $(CXXFLAGS) -Isrc tests/fft_dump.cpp $(BUILD)/fftchode.o -pthread -lm -o $@
+$(BUILD)/fft4_dump: tests/fft_dump.cpp $(BUILD)/fft4.o
+	$(CXX) -std=c++17 $(CXXFLAGS) -Isrc tests/fft_dump.cpp $(BUILD)/fft4.o -pthread -lm -o $@
 
-$(BUILD)/fftchode_mlfft: tests/mlfft.cpp $(BUILD)/fftchode.o
-	$(CXX) -std=c++17 $(CXXFLAGS) -Isrc tests/mlfft.cpp $(BUILD)/fftchode.o -pthread -lm -o $@
+$(BUILD)/fft4_mlfft: tests/mlfft.cpp $(BUILD)/fft4.o
+	$(CXX) -std=c++17 $(CXXFLAGS) -Isrc tests/mlfft.cpp $(BUILD)/fft4.o -pthread -lm -o $@
 
 # Upstream FFTW 3.3.10 built from the fftw.org tarball with the same compiler and flags
 $(BUILD)/upstream/stamp:
@@ -53,22 +53,22 @@ $(BUILD)/upstream_dump: tests/fft_dump.cpp $(BUILD)/upstream/stamp
 	  $(BUILD)/upstream/inst-double/lib/libfftw3.a $(BUILD)/upstream/inst-single/lib/libfftw3f.a -pthread -lm -o $@
 
 # Baseline mode is bit-for-bit FFTW 3.3.10: every output hash and every plan's wisdom must agree
-test-upstream: $(BUILD)/fftchode_dump $(BUILD)/upstream_dump
-	$(BUILD)/fftchode_dump > $(BUILD)/dump_fftchode.txt
+test-upstream: $(BUILD)/fft4_dump $(BUILD)/upstream_dump
+	$(BUILD)/fft4_dump > $(BUILD)/dump_fft4.txt
 	$(BUILD)/upstream_dump > $(BUILD)/dump_upstream.txt
-	cmp $(BUILD)/dump_fftchode.txt $(BUILD)/dump_upstream.txt && echo "upstream identity: $$(wc -l < $(BUILD)/dump_fftchode.txt) cases bit-identical"
+	cmp $(BUILD)/dump_fft4.txt $(BUILD)/dump_upstream.txt && echo "upstream identity: $$(wc -l < $(BUILD)/dump_fft4.txt) cases bit-identical"
 
 # Fast numerics mode: every transform must agree with baseline mode to within roundoff
-$(BUILD)/fftchode_fast_check: tests/fast_check.cpp $(BUILD)/fftchode.o
-	$(CXX) -std=c++17 $(CXXFLAGS) -Isrc tests/fast_check.cpp $(BUILD)/fftchode.o -pthread -lm -o $@
+$(BUILD)/fft4_fast_check: tests/fast_check.cpp $(BUILD)/fft4.o
+	$(CXX) -std=c++17 $(CXXFLAGS) -Isrc tests/fast_check.cpp $(BUILD)/fft4.o -pthread -lm -o $@
 
-test-fast: $(BUILD)/fftchode_fast_check
-	$(BUILD)/fftchode_fast_check
+test-fast: $(BUILD)/fft4_fast_check
+	$(BUILD)/fft4_fast_check
 
 # Comparison with MATLAB ground truth (directory given by GT=..., never stored in this repo)
-test-matlab: $(BUILD)/fftchode_mlfft
+test-matlab: $(BUILD)/fft4_mlfft
 	@test -n "$(GT)" || (echo "usage: make test-matlab GT=<ground-truth dir>"; exit 2)
-	$(PY) tests/matlab_compare.py $(GT) $(BUILD)/fftchode_mlfft --csv $(BUILD)/matlab_compare.csv
+	$(PY) tests/matlab_compare.py $(GT) $(BUILD)/fft4_mlfft --csv $(BUILD)/matlab_compare.csv
 
 test: test-upstream test-fast
 

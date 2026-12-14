@@ -24,7 +24,7 @@ Same T: t(base at T)/t(lib at T), the FFTE-6 convention. vs base T=1: t(base at 
 | pffft-native | 50 | 3.37 | 3.14 | 6.39 | 3.09 | 3.09 | 3.09 | 3.09 | 1.41 | 3.09 | 1 | 0.32 | 1.00 |
 | pocketfft-native | 128 | 1.64 | 1.47 | 2.13 | 1.21 | 1.87 | 1.92 | 1.93 | 0.95 | 2.44 | 2 | 0.86 | 1.04 |
 
-## fftchode fast mode over each FFTW/AOCL configuration (suite geomean of time ratios, common cases)
+## fft4 fast mode over each FFTW/AOCL configuration (suite geomean of time ratios, common cases)
 
 | pair | T=1 | T=2 | T=4 | T=8 | best T each |
 |---|---|---|---|---|---|
@@ -40,11 +40,11 @@ Same T: t(base at T)/t(lib at T), the FFTE-6 convention. vs base T=1: t(base at 
 | fc-bit / fftw-est | 0.59 | 1.59 | 1.68 | 2.15 | 0.78 |
 | fc-bit / base | 1.14 | 2.14 | 2.26 | 3.06 | 1.40 |
 
-## Ratio to the fastest comparator per cell (fftchode speed / fastest comparator's speed; >1 = fftchode faster)
+## Ratio to the fastest comparator per cell (fft4 speed / fastest comparator's speed; >1 = fft4 faster)
 
 Comparators that cannot do a cell are absent from that cell. oneMKL is excluded (generic SSE2 kernels on this AMD CPU) and shown separately. ducc0 is the IEEE (no -ffast-math) build.
 
-| fftchode variant | comparators | condition | geomean ratio | cells won | cells |
+| fft4 variant | comparators | condition | geomean ratio | cells won | cells |
 |---|---|---|---|---|---|
 | fc-fast | ESTIMATE level | T=1 | 1.00 | 73 | 128 |
 | fc-fast | ESTIMATE level | T=2 | 1.19 | 86 | 128 |
@@ -122,7 +122,7 @@ Comparators that cannot do a cell are absent from that cell. oneMKL is excluded 
 
 ## Planning budget: break-even execution counts
 
-Per case, A = the fftchode variant, B = the comparator. When one side plans longer but runs faster, it pays off after n* = (extra plan time) / (time saved per execution) executions. Columns: cases where A is faster to plan and to run; cases where B is; cases where A plans longer and runs faster (median and 90th-percentile n*); cases where B plans longer and runs faster (same).
+Per case, A = the fft4 variant, B = the comparator. When one side plans longer but runs faster, it pays off after n* = (extra plan time) / (time saved per execution) executions. Columns: cases where A is faster to plan and to run; cases where B is; cases where A plans longer and runs faster (median and 90th-percentile n*); cases where B plans longer and runs faster (same).
 
 | A vs B | T | A dominates | B dominates | A plans longer, runs faster: cases / median n* / p90 n* | B plans longer, runs faster: cases / median n* / p90 n* | cases |
 |---|---|---|---|---|---|---|

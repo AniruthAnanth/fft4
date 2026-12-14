@@ -1,10 +1,10 @@
-# fftchode benchmark summary
+# fft4 benchmark summary
 
 Machine: AMD EPYC (Zen 4) cloud VM, 4 cores / 8 threads, AVX-512, 32 GB; Ubuntu 24.04, clang 18.1.3. Every figure is a geometric-mean speedup over baseline-v0 (FFTW 3.3.10 scalar in one file, clang -O2 -ffp-contract=off) measured in the same interleaved run; 95% confidence intervals come from a paired bootstrap over rounds. Suites: bench/suite/frozen.txt (128 cases) and bench/suite/heldout.txt (78 cases, never used for tuning). Planning is FFTW_ESTIMATE unless stated.
 
 ## Threading fixes (FFTE-9)
 
-[threads/README.md](threads/README.md) has the method, every table and the per-case CSVs. fftchode's pool now lets lanes take each other's unclaimed blocks, and each plan gets a work-based thread cap (at most one thread per 32768 rough flops, rounded down to a power of two), in both numerics modes. In baseline mode a capped plan is used only when it is the same computation as the plan at the requested count, so outputs and wisdom stay bit-identical to FFTW at that count (test-upstream 4020/4020; frozen and held-out hashes equal baseline-v0 at 1-8 threads). Peak heap is no worse in any case.
+[threads/README.md](threads/README.md) has the method, every table and the per-case CSVs. fft4's pool now lets lanes take each other's unclaimed blocks, and each plan gets a work-based thread cap (at most one thread per 32768 rough flops, rounded down to a power of two), in both numerics modes. In baseline mode a capped plan is used only when it is the same computation as the plan at the requested count, so outputs and wisdom stay bit-identical to FFTW at that count (test-upstream 4020/4020; frozen and held-out hashes equal baseline-v0 at 1-8 threads). Peak heap is no worse in any case.
 
 These figures come from the audited protocol on a fresh machine of the audit's type (3 rounds, A/A within 0.994-1.014). They are geomeans over baseline-v0 at 1 thread, and the first column of each pair is the frozen suite, the second the held-out suite:
 
@@ -30,9 +30,9 @@ This audit re-measured every comparison behind the FFTE-6 claims on the same mac
 
 - **Thread counts and pinning.** Every library ran at 1, 2, 4 and 8 threads (3, 2, 2 and 3 rounds). The pin set takes one SMT sibling of each core before any second sibling, starting at cpu 2 (1 thread: cpu 2; 2: cpus 2,4; 4: cpus 0,2,4,6; 8: all), and is the same for every library. FFTE-6 pinned 1 thread to cpu 2 and 8 threads to all 8 logical CPUs, so its 8-thread runs always put two threads on each core.
 - **Best over thread counts.** Each library is reported at its own fastest thread count per case, beside the fixed-thread figures.
-- **FFTW with a persistent pool.** `--pool spin` installs `fftw_threads_set_callback` with a persistent pool that uses fftchode's wait policy: workers spin for 100 µs before sleeping, and the caller spins for 1 ms while joining. Stock FFTW 3.3.10 wakes its workers through semaphores on every parallel loop. The pool gives bit-identical output (128/128 hashes at 8 threads, FFTW and AOCL). It is used for FFTW and AOCL-FFTW.
+- **FFTW with a persistent pool.** `--pool spin` installs `fftw_threads_set_callback` with a persistent pool that uses fft4's wait policy: workers spin for 100 µs before sleeping, and the caller spins for 1 ms while joining. Stock FFTW 3.3.10 wakes its workers through semaphores on every parallel loop. The pool gives bit-identical output (128/128 hashes at 8 threads, FFTW and AOCL). It is used for FFTW and AOCL-FFTW.
 - **CPU time.** Process CPU time over all threads, spinning included (CLOCK_PROCESS_CPUTIME_ID), is recorded beside wall time for every batch.
-- **Planning level.** fftchode is compared with comparators at the same planner level (ESTIMATE with ESTIMATE, MEASURE with MEASURE, PATIENT with PATIENT). Libraries without a planner (ducc0, pocketfft, PFFFT, KissFFT, FFTE) count at every level. AOCL's `--enable-amd-app-opt` layer plans for seconds to hours in every mode, so it is reported as a separate budget class.
+- **Planning level.** fft4 is compared with comparators at the same planner level (ESTIMATE with ESTIMATE, MEASURE with MEASURE, PATIENT with PATIENT). Libraries without a planner (ducc0, pocketfft, PFFFT, KissFFT, FFTE) count at every level. AOCL's `--enable-amd-app-opt` layer plans for seconds to hours in every mode, so it is reported as a separate budget class.
 - **MKL.** oneMKL 2026.2.1 runs its generic SSE2 kernels on this AMD CPU, and no MKL_* setting changes that (`adapters/mkl_probe.sh`). It is reported but excluded from every per-cell-best ratio.
 - **ducc0.** The primary build is the library's recommended release flags without `-ffast-math` (`-O3 -march=native`). The fast-math build is the same speed (1.52 vs 1.51 over baseline-v0 at 1 thread) and slightly more accurate (rms 0.95 vs 0.98 of baseline-v0's). Using the IEEE build costs ducc0 nothing and keeps every library under IEEE semantics.
 
@@ -45,20 +45,20 @@ This audit re-measured every comparison behind the FFTE-6 claims on the same mac
 | fast mode, 1 thread | 2.67 | 2.77 (2.73–2.78) | 2.77 at release flags; **2.52 (2.45–2.54)** against baseline-v0 at -O3 -march=znver4 | fair; about 10% of it is flags |
 | fast mode, 8 threads | 6.42 | 7.45 (6.00–7.56); a rerun gave 5.88 (5.88–6.00) | **3.09** at best thread count; 6.76 over single-threaded baseline-v0 | was unfair (same reference problem), and unstable between runs |
 | ~3x over FFTW at 8 threads | 6.42/2.40 = 2.68 (ESTIMATE vs FFTW MEASURE) | 3.09 | **1.24–1.38** over FFTW MEASURE with a persistent pool (first run 1.38, CI 0.91–1.38; rerun 1.24, CI 1.24–1.28); 1.56 (rerun 1.50) MEASURE vs MEASURE; **0.97** (ESTIMATE vs pooled FFTW MEASURE) and **1.16** (MEASURE vs pooled FFTW MEASURE) at each library's best thread count | was unfair: FFTW's semaphore wake-ups, not its kernels, cost it at 8 threads. FFTW MEASURE goes from 2.41x to 5.40x over baseline-v0 with the pool. The claim does not survive |
-| per-cell best, ESTIMATE | 0.62 / 0.82 | not rerun as such | **1.00 / 1.23** at 1 / 8 threads (73 / 91 of 128 cells won), **1.20** at best thread count (93 cells) against ESTIMATE-level comparators | was unfair to fftchode: it compared fftchode ESTIMATE with MEASURE, PATIENT and app-opt planners |
+| per-cell best, ESTIMATE | 0.62 / 0.82 | not rerun as such | **1.00 / 1.23** at 1 / 8 threads (73 / 91 of 128 cells won), **1.20** at best thread count (93 cells) against ESTIMATE-level comparators | was unfair to fft4: it compared fft4 ESTIMATE with MEASURE, PATIENT and app-opt planners |
 | per-cell best, MEASURE | 0.78 / 0.98 | 0.87 / 0.94 (every level and MKL, no app-opt or PATIENT) | **0.91 / 1.05** at 1 / 8 threads (27 / 68 cells), **0.99** at best thread count (59 cells), MKL excluded | was unfair in both directions: MKL (handicapped) and app-opt/PATIENT (larger planning budgets) were in the pool, and 8-thread comparators ran without a usable thread pool |
 | FFTW AVX-512 at 8 threads (comparator row) | ESTIMATE 1.43, MEASURE 2.40 | 1.42 / 2.41 | 3.55 / 5.40 with the pool | was unfair (threading backend) |
 | AOCL MEASURE at 8 threads | 2.87 | 2.88 | 6.05 with the pool | was unfair (threading backend) |
 | MKL | 2.49 / 5.07 | 2.40 / 5.21 | unchanged numbers, labelled handicapped and excluded from per-cell best | cannot be made fair here: no Intel CPU reachable |
-| PATIENT, 1 thread | 3.75 vs FFTW 3.66 (102-case subset) | fftchode PATIENT **1.06x** FFTW PATIENT, **0.99x** AOCL PATIENT (111 common cases, 1 round, 180 s per case) | same | fair; 12–16 cases at 2^20 points or prime 10^6 exceed the budget for each library |
-| PATIENT, 8 threads | absent | 1 round with a 120 s per-case budget reached 86 of 128 cases in 6 h; 45–49 cases completed per library: fftchode PATIENT **1.05x** FFTW, **1.00x** FFTW+pool, **1.01x** AOCL | partial | still incomplete: PATIENT planning at 8 threads exceeds 120 s for about 40% of the cases it reached, for every FFTW-API library. The other 42 cases are absent |
-| AOCL app-opt (`--enable-amd-app-opt`) | in the MEASURE pool | cold plan: median 1.7 s, p90 84 s, max 436 s, 7 cases > 600 s at 1 thread; 27 of 83 > 600 s at 8 threads | fftchode MEASURE is **0.87x** of it at 1 thread (112 cases), **1.02x** at 8 threads (44 cases it could plan) | reported as its own planning-budget class |
+| PATIENT, 1 thread | 3.75 vs FFTW 3.66 (102-case subset) | fft4 PATIENT **1.06x** FFTW PATIENT, **0.99x** AOCL PATIENT (111 common cases, 1 round, 180 s per case) | same | fair; 12–16 cases at 2^20 points or prime 10^6 exceed the budget for each library |
+| PATIENT, 8 threads | absent | 1 round with a 120 s per-case budget reached 86 of 128 cases in 6 h; 45–49 cases completed per library: fft4 PATIENT **1.05x** FFTW, **1.00x** FFTW+pool, **1.01x** AOCL | partial | still incomplete: PATIENT planning at 8 threads exceeds 120 s for about 40% of the cases it reached, for every FFTW-API library. The other 42 cases are absent |
+| AOCL app-opt (`--enable-amd-app-opt`) | in the MEASURE pool | cold plan: median 1.7 s, p90 84 s, max 436 s, 7 cases > 600 s at 1 thread; 27 of 83 > 600 s at 8 threads | fft4 MEASURE is **0.87x** of it at 1 thread (112 cases), **1.02x** at 8 threads (44 cases it could plan) | reported as its own planning-budget class |
 
 The 95% confidence intervals come from a paired bootstrap over only 2–3 rounds, so they are coarse. The A/A control (baseline-v0 against a copy of itself) gives 0.997 (0.983–1.010), 1.002, 0.993 (0.986–0.996) and 1.004 at 1, 2, 4 and 8 threads, so differences under about 2% are not resolved. At 8 threads the same comparison differs by up to 25% between runs on this VM: hypervisor steal reached 703k ticks in one round, and SMT siblings share cores. Ratios between libraries in the same run are steadier than ratios against baseline-v0 at 8 threads.
 
 ### Threading
 
-Each library's threading is set up correctly. FFTW, AOCL-FFTW, fftchode and baseline-v0 call `fftw_init_threads` and `fftw_plan_with_nthreads(N)` for both precisions. MKL links `mkl_intel_thread` with static libiomp5 and calls `mkl_set_num_threads(N)` (MKL_DYNAMIC at its default). ducc0 and pocketfft get the `nthreads` argument on every call. pocketfft and ducc0 do not split a single 1-D transform across threads, and PFFFT, KissFFT and FFTE are single-threaded, so their times at any thread count are their 1-thread times.
+Each library's threading is set up correctly. FFTW, AOCL-FFTW, fft4 and baseline-v0 call `fftw_init_threads` and `fftw_plan_with_nthreads(N)` for both precisions. MKL links `mkl_intel_thread` with static libiomp5 and calls `mkl_set_num_threads(N)` (MKL_DYNAMIC at its default). ducc0 and pocketfft get the `nthreads` argument on every call. pocketfft and ducc0 do not split a single 1-D transform across threads, and PFFFT, KissFFT and FFTE are single-threaded, so their times at any thread count are their 1-thread times.
 
 FFTW and AOCL are slow at 8 threads because of their threading backend, not their kernels and not their initialisation. In absolute time, FFTW MEASURE at 8 threads runs at 0.66x of its own 1-thread speed (suite geomean), and its best thread count is often 1. With the persistent pool, the same plans run at 1.48x of 1-thread speed. FFTW, AOCL and baseline-v0 all run slower at 8 threads than at 4 (two threads per core), with or without the pool.
 
@@ -66,15 +66,15 @@ CPU time at 8 threads, relative to the same library at 1 thread (suite geomean, 
 
 | library | CPU at 8 threads / own CPU at 1 thread |
 |---|---|
-| fftchode fast (ESTIMATE / MEASURE) | 1.38 / 1.47 |
-| fftchode bit-identical | 1.44 |
+| fft4 fast (ESTIMATE / MEASURE) | 1.38 / 1.47 |
+| fft4 bit-identical | 1.44 |
 | baseline-v0 | 3.09 |
 | FFTW MEASURE, stock / pool | 3.81 / 3.21 |
 | AOCL MEASURE, stock / pool | 3.29 / 2.86 |
 | oneMKL | 1.09 |
 | ducc0 | 0.96 |
 
-fftchode's spin pool does not buy its speed with extra CPU: it uses less CPU per transform at 8 threads than any FFTW-based comparator.
+fft4's spin pool does not buy its speed with extra CPU: it uses less CPU per transform at 8 threads than any FFTW-based comparator.
 
 ### Compiler flags
 
@@ -82,7 +82,7 @@ Recorded builds:
 
 | library | release build used in the sweep | matched build |
 |---|---|---|
-| baseline-v0, fftchode | clang 18 `-O2 -ffp-contract=off`, no -march (the repository Makefile). fftchode compiles its SIMD and per-ISA scalar codelets per function with `target` attributes | `-O3 -march=znver4 -ffp-contract=off` (`base-native`, `fc-native`) |
+| baseline-v0, fft4 | clang 18 `-O2 -ffp-contract=off`, no -march (the repository Makefile). fft4 compiles its SIMD and per-ISA scalar codelets per function with `target` attributes | `-O3 -march=znver4 -ffp-contract=off` (`base-native`, `fc-native`) |
 | FFTW 3.3.10 | gcc 13, FFTW's own CFLAGS `-O3 -fomit-frame-pointer -mtune=native -malign-double -fstrict-aliasing -fno-schedule-insns`, `--enable-sse2 --enable-avx --enable-avx2 --enable-avx512`; SIMD codelets get `-mavx2 -mfma` etc. from configure; gcc's default `-ffp-contract=fast` | clang `-O2 -ffp-contract=off` |
 | AOCL-FFTW 6.0.0 | gcc 13, `--enable-amd-opt AMD_ARCH=znver4` (adds `-march=znver4 -mavx2 -mfma`) | clang `-O2 -ffp-contract=off` (+ the AMD_ARCH flags) |
 | ducc0 0.42.0 | clang `-O3 -march=native` (recommended minus `-ffast-math`); `-O3 -ffast-math -march=native` as a variant | clang `-O2 -ffp-contract=off` |
@@ -97,15 +97,15 @@ Speedup over baseline-v0 (-O2) at 1 thread, measured in one interleaved run on a
 | library | matched | release | release / matched |
 |---|---|---|---|
 | baseline-v0 | 1.00 | 1.13 (-O3 -march=znver4) | 1.13 |
-| fftchode bit-identical | 1.15 | 1.18 | 1.02 |
-| fftchode fast, ESTIMATE / MEASURE | 2.84 / 3.57 | 2.85 / 3.66 | 1.00 / 1.03 |
+| fft4 bit-identical | 1.15 | 1.18 | 1.02 |
+| fft4 fast, ESTIMATE / MEASURE | 2.84 / 3.57 | 2.85 / 3.66 | 1.00 / 1.03 |
 | FFTW ESTIMATE / MEASURE | 1.98 / 3.22 | 1.96 / 3.30 | 0.99 / 1.02 |
 | AOCL MEASURE | 3.58 | 3.55 | 0.99 |
 | ducc0 (release = IEEE; fast-math 1.57) | 1.28 | 1.58 | 1.23 |
 | pocketfft | 1.07 | 1.22 | 1.14 |
 | PFFFT (50 cases) | 2.30 | 3.05 | 1.33 |
 
-So the sweep gives every comparator its own release build, which helps pocketfft, ducc0 and PFFFT. FFTW and AOCL run the same speed under either flag set. fftchode gains 0–3% from -march, while baseline-v0 gains 13%: the per-ISA scalar codelets in fftchode's bit-identical mode do roughly what `-march=znver4` does for baseline-v0, without giving up a portable binary.
+So the sweep gives every comparator its own release build, which helps pocketfft, ducc0 and PFFFT. FFTW and AOCL run the same speed under either flag set. fft4 gains 0–3% from -march, while baseline-v0 gains 13%: the per-ISA scalar codelets in fft4's bit-identical mode do roughly what `-march=znver4` does for baseline-v0, without giving up a portable binary.
 
 ### Planning budget
 
@@ -113,30 +113,30 @@ Planning time per case (seconds, median over rounds; suite median / 90th percent
 
 | library | median | p90 | max | total |
 |---|---|---|---|---|
-| fftchode fast, ESTIMATE (cost-model search) | 0.0084 | 0.064 | 0.18 | 3.0 |
+| fft4 fast, ESTIMATE (cost-model search) | 0.0084 | 0.064 | 0.18 | 3.0 |
 | FFTW ESTIMATE | 0.00087 | 0.0053 | 0.21 | 0.8 |
 | AOCL ESTIMATE | 0.00092 | 0.0051 | 0.19 | 0.8 |
-| fftchode fast, MEASURE | 0.26 | 8.1 | 131 | 713 |
+| fft4 fast, MEASURE | 0.26 | 8.1 | 131 | 713 |
 | FFTW MEASURE | 0.17 | 7.2 | 108 | 566 |
 | AOCL MEASURE | 0.18 | 7.8 | 85 | 549 |
-| fftchode / FFTW / AOCL PATIENT | 1.5 / 1.5 / 1.5 | 53 / 61 / 71 | 173 / 175 / 171 (timeouts excluded) | 1499 / 1810 / 1857 |
+| fft4 / FFTW / AOCL PATIENT | 1.5 / 1.5 / 1.5 | 53 / 61 / 71 | 173 / 175 / 171 (timeouts excluded) | 1499 / 1810 / 1857 |
 | AOCL app-opt (cold, any mode) | 1.7 | 84 | 436 (7 cases > 600) | 3439 + |
 
-fftchode's ESTIMATE is not ESTIMATE-equivalent in cost: its median plan takes about 10x as long as FFTW ESTIMATE's (4x the suite total). It is still 20x below MEASURE at the median. The largest ESTIMATE plan in the frozen suite was 0.18 s at 1 thread and 0.19 s at 8 threads; the 1.8 s worst case cited in FFTE-6 did not occur here. Against FFTW ESTIMATE, fftchode's extra planning pays for itself after a median of 199 executions at 1 thread (90th percentile 14,400) and 77 at 8 threads (p90 514). FFTW ESTIMATE is faster to plan and to run in 18 of 128 cells at 1 thread. Against FFTW MEASURE at 1 thread, FFTW runs faster in 99 cells but needs a median of 10,100 executions (p90 10^6) to recover its longer plan; fftchode ESTIMATE is faster to plan and to run in 21 cells (93 at 8 threads). fftchode MEASURE plans 26% longer in total than FFTW MEASURE. [ANALYSIS.md](audit/ANALYSIS.md) has the full break-even table.
+fft4's ESTIMATE is not ESTIMATE-equivalent in cost: its median plan takes about 10x as long as FFTW ESTIMATE's (4x the suite total). It is still 20x below MEASURE at the median. The largest ESTIMATE plan in the frozen suite was 0.18 s at 1 thread and 0.19 s at 8 threads; the 1.8 s worst case cited in FFTE-6 did not occur here. Against FFTW ESTIMATE, fft4's extra planning pays for itself after a median of 199 executions at 1 thread (90th percentile 14,400) and 77 at 8 threads (p90 514). FFTW ESTIMATE is faster to plan and to run in 18 of 128 cells at 1 thread. Against FFTW MEASURE at 1 thread, FFTW runs faster in 99 cells but needs a median of 10,100 executions (p90 10^6) to recover its longer plan; fft4 ESTIMATE is faster to plan and to run in 21 cells (93 at 8 threads). fft4 MEASURE plans 26% longer in total than FFTW MEASURE. [ANALYSIS.md](audit/ANALYSIS.md) has the full break-even table.
 
 ### Coverage, transform semantics and measurement
 
 - **Coverage.** A library that cannot do a cell is absent from that cell's best. FFTW, AOCL, ducc0 and pocketfft cover all 128 cells, so every cell has at least four comparators at every planning level. PFFFT covers 50 cells (1-D, N = 2^a 3^b 5^c, N % 16 or 32), KissFFT 98 and FFTE 21.
-- **Transform semantics.** Every library gets the same case (precision, rank, lengths, strides, howmany, distances) through one parser and one geometry routine. `adapters/harness.h` is a line-for-line port of `fftsuite.cpp`, and the two print identical output hashes on the same library. All transforms are unnormalised in both directions, and out-of-place except FFTE, which is in-place only (the adapter copies input before each timed batch, outside the timing). One asymmetry remains: FFTW-API libraries (FFTW, AOCL, fftchode, baseline-v0) may destroy the input of a c2r transform (FFTW's default without FFTW_PRESERVE_INPUT), while ducc0 and pocketfft preserve it. That affects the 10 c2r cells. Buffers are 64-byte aligned for every SIMD library.
+- **Transform semantics.** Every library gets the same case (precision, rank, lengths, strides, howmany, distances) through one parser and one geometry routine. `adapters/harness.h` is a line-for-line port of `fftsuite.cpp`, and the two print identical output hashes on the same library. All transforms are unnormalised in both directions, and out-of-place except FFTE, which is in-place only (the adapter copies input before each timed batch, outside the timing). One asymmetry remains: FFTW-API libraries (FFTW, AOCL, fft4, baseline-v0) may destroy the input of a c2r transform (FFTW's default without FFTW_PRESERVE_INPUT), while ducc0 and pocketfft preserve it. That affects the 10 c2r cells. Buffers are 64-byte aligned for every SIMD library.
 - **Measurement.** One timing loop serves every library: per case a fresh process plans, runs once untimed, doubles the iteration count until a batch takes 20 ms, and times 3 batches on warm caches. Cases are interleaved library by library with the order rotating per case and round. The statistic is the median over rounds of each round's fastest batch. DAZ/FTZ is set for every library.
-- **Accuracy.** Every comparator was run against the same long-double FFTW 3.3.10 reference on identical inputs (1 thread). Relative rms error, geomean over the cases each library supports, against baseline-v0 on common cases: fftchode fast 0.96x (MEASURE 0.95x), FFTW 0.96x (MEASURE 0.93x), AOCL 0.95x (0.92x), MKL 1.05x, ducc0 0.98x (fast-math 0.95x), pocketfft 0.95x, PFFFT 1.30x, KissFFT 1.31x, FFTE 1.49x. Two fftchode MEASURE cases (d_rf1000003 and s_rf1000003) exceeded the 600 s limit of the accuracy run.
+- **Accuracy.** Every comparator was run against the same long-double FFTW 3.3.10 reference on identical inputs (1 thread). Relative rms error, geomean over the cases each library supports, against baseline-v0 on common cases: fft4 fast 0.96x (MEASURE 0.95x), FFTW 0.96x (MEASURE 0.93x), AOCL 0.95x (0.92x), MKL 1.05x, ducc0 0.98x (fast-math 0.95x), pocketfft 0.95x, PFFFT 1.30x, KissFFT 1.31x, FFTE 1.49x. Two fft4 MEASURE cases (d_rf1000003 and s_rf1000003) exceeded the 600 s limit of the accuracy run.
 
 ### Bugs found in the benchmark path
 
-fftchode's own benchmark path had no bug that changed a number. The harness had three problems, all fixed here:
+fft4's own benchmark path had no bug that changed a number. The harness had three problems, all fixed here:
 
 - The comparator harness (`bench/suite/adapters/`, `comparators.sh`, `verify-comparators.sh`) existed only on the `opt/comparators` branch. The published comparator CSVs could not be reproduced from main.
-- `fftsuite.cpp` on main only built against `fftchode.h`, so it could not build against upstream FFTW or AOCL.
+- `fftsuite.cpp` on main only built against `fft4.h`, so it could not build against upstream FFTW or AOCL.
 - `compare.py` wrote raw data only at the end of each round, so a run that hit a time limit lost the whole round (this is what happened to the FFTE-6 8-thread PATIENT run). It now writes every case as it finishes. In `summarize.py`, the "fastest comparator most often" column broke ties in hash order and changed between runs; the tie-break is now deterministic.
 
 ### What remains a limitation
@@ -156,12 +156,12 @@ Everything below is the FFTE-6 run as published. Where the fairness audit above 
 
 | build | suite | 1 thread | 8 threads |
 |---|---|---|---|
-| fftchode baseline mode (bit-identical) | frozen | 1.143 | 2.882 |
-| fftchode baseline mode (bit-identical) | heldout | 1.155 | 2.812 |
-| fftchode fast mode | frozen | 2.669 | 6.422 |
-| fftchode fast mode | heldout | 2.930 | 6.944 |
+| fft4 baseline mode (bit-identical) | frozen | 1.143 | 2.882 |
+| fft4 baseline mode (bit-identical) | heldout | 1.155 | 2.812 |
+| fft4 fast mode | frozen | 2.669 | 6.422 |
+| fft4 fast mode | heldout | 2.930 | 6.944 |
 
-Confidence intervals for these rows are in the run summaries (docs/fftchode.pdf, Table 2).
+Confidence intervals for these rows are in the run summaries (docs/fft4.pdf, Table 2).
 
 ## Ablation (frozen suite, 5 rounds): remove one change from the final build
 
@@ -173,13 +173,13 @@ Confidence intervals for these rows are in the run summaries (docs/fftchode.pdf,
 | fast mode without the cost-model planner (stock ESTIMATE) | 1.933 | 4.916 |
 | fast mode without SIMD codelets | 1.237 | 3.117 |
 | fast mode without per-ISA scalar codelets | 2.637 | 6.243 |
-| fast mode without fftchode's fast solvers (pair/embed/colpack) | 2.620 | 6.179 |
+| fast mode without fft4's fast solvers (pair/embed/colpack) | 2.620 | 6.179 |
 
 ## Against the fastest comparator, 1 thread
 
 Comparators: aocl-app-measure (97 cases, geomean 3.86), aocl-est (128 cases, geomean 2.06), aocl-measure (128 cases, geomean 3.47), ducc0-matched (128 cases, geomean 1.28), ducc0-native (128 cases, geomean 1.59), ffte (21 cases, geomean 1.08), fftw-est (128 cases, geomean 1.88), fftw-measure (128 cases, geomean 3.27), fftw-patient (102 cases, geomean 3.66), kissfft (98 cases, geomean 0.57), mkl (128 cases, geomean 2.49), pffft-matched (50 cases, geomean 2.45), pffft-native (50 cases, geomean 3.13), pocketfft-matched (128 cases, geomean 1.02), pocketfft-native (128 cases, geomean 1.16).
 
-Ratio = fftchode speedup / best comparator speedup in that cell (>1: fftchode faster). 'ESTIMATE' is fftchode fast mode with ESTIMATE planning (MATLAB's mode); 'MEASURE' is fftchode fast mode with FFTW_MEASURE.
+Ratio = fft4 speedup / best comparator speedup in that cell (>1: fft4 faster). 'ESTIMATE' is fft4 fast mode with ESTIMATE planning (MATLAB's mode); 'MEASURE' is fft4 fast mode with FFTW_MEASURE.
 
 | precision | type | class | cells | ESTIMATE | MEASURE | cells won (MEASURE) | fastest comparator most often |
 |---|---|---|---|---|---|---|---|
@@ -229,14 +229,14 @@ Ratio = fftchode speedup / best comparator speedup in that cell (>1: fftchode fa
 | s | r2c | strided | 1 | 0.35 | 0.41 | 0 | ducc0-native |
 | all | | | 128 | 0.62 | 0.78 | 10 | |
 
-Cells where fftchode (MEASURE) is at least as fast as every comparator: 10 of 128; with ESTIMATE: 2.
+Cells where fft4 (MEASURE) is at least as fast as every comparator: 10 of 128; with ESTIMATE: 2.
 
 
 ## Against the fastest comparator, 8 threads
 
 Comparators: aocl-app-measure (63 cases, geomean 12.97), aocl-est (128 cases, geomean 1.53), aocl-measure (128 cases, geomean 2.87), ducc0-matched (128 cases, geomean 2.67), ducc0-native (128 cases, geomean 3.17), ffte (21 cases, geomean 2.40), fftw-est (128 cases, geomean 1.43), fftw-measure (128 cases, geomean 2.40), kissfft (98 cases, geomean 1.12), mkl (128 cases, geomean 5.07), pffft-matched (50 cases, geomean 4.72), pffft-native (50 cases, geomean 5.96), pocketfft-matched (128 cases, geomean 1.64), pocketfft-native (128 cases, geomean 1.80).
 
-Ratio = fftchode speedup / best comparator speedup in that cell (>1: fftchode faster). 'ESTIMATE' is fftchode fast mode with ESTIMATE planning (MATLAB's mode); 'MEASURE' is fftchode fast mode with FFTW_MEASURE.
+Ratio = fft4 speedup / best comparator speedup in that cell (>1: fft4 faster). 'ESTIMATE' is fft4 fast mode with ESTIMATE planning (MATLAB's mode); 'MEASURE' is fft4 fast mode with FFTW_MEASURE.
 
 | precision | type | class | cells | ESTIMATE | MEASURE | cells won (MEASURE) | fastest comparator most often |
 |---|---|---|---|---|---|---|---|
@@ -286,7 +286,7 @@ Ratio = fftchode speedup / best comparator speedup in that cell (>1: fftchode fa
 | s | r2c | strided | 1 | 0.66 | 0.89 | 0 | ducc0-matched |
 | all | | | 128 | 0.82 | 0.98 | 57 | |
 
-Cells where fftchode (MEASURE) is at least as fast as every comparator: 57 of 128; with ESTIMATE: 41.
+Cells where fft4 (MEASURE) is at least as fast as every comparator: 57 of 128; with ESTIMATE: 41.
 
 ## Peak heap (frozen suite, bytes above the caller's buffers, plan + one execution)
 
@@ -295,10 +295,10 @@ Cells where fftchode (MEASURE) is at least as fast as every comparator: 57 of 12
 | baseline-v0 | 1 | 236.8 | 287.7 |
 | baseline-v0 | 8 | 236.8 | 287.7 |
 | ducc0-native | 1 | 140.4 | 658.7 |
-| fftchode-baseline | 1 | 229.7 | 287.5 |
-| fftchode-baseline | 8 | 229.7 | 287.5 |
-| fftchode-fast | 1 | 728.0 | 388.4 |
-| fftchode-fast | 8 | 728.0 | 388.4 |
+| fft4-baseline | 1 | 229.7 | 287.5 |
+| fft4-baseline | 8 | 229.7 | 287.5 |
+| fft4-fast | 1 | 728.0 | 388.4 |
+| fft4-fast | 8 | 728.0 | 388.4 |
 | fftw-simd-estimate | 1 | 682.8 | 342.5 |
 | mkl | 1 | 412.0 | 631.7 |
 | pocketfft-matched | 1 | 98.8 | 1054.5 |
@@ -308,7 +308,7 @@ Cells where fftchode (MEASURE) is at least as fast as every comparator: 57 of 12
 | library | double geomean | single geomean | worst double | worst single |
 |---|---|---|---|---|
 | baseline-v0 | 2.53e-16 | 1.39e-07 | 7.19e-16 | 3.5e-07 |
-| fftchode-fast | 2.43e-16 | 1.34e-07 | 6.54e-16 | 3.23e-07 |
+| fft4-fast | 2.43e-16 | 1.34e-07 | 6.54e-16 | 3.23e-07 |
 | mkl | 2.83e-16 | 1.36e-07 | 7.57e-16 | 3.15e-07 |
 | fftw-simd-estimate | 2.47e-16 | 1.33e-07 | 6.95e-16 | 3.5e-07 |
 | aocl-estimate | 2.41e-16 | 1.31e-07 | 6.52e-16 | 3.22e-07 |
@@ -324,8 +324,8 @@ Cells where fftchode (MEASURE) is at least as fast as every comparator: 57 of 12
 | object | text bytes | data bytes |
 |---|---|---|
 | baseline-v0 | 2192063 | 44432 |
-| fftchode | 10194887 | 893320 |
-| fftchode-g++ | 8753940 | 930468 |
+| fft4 | 10194887 | 893320 |
+| fft4-g++ | 8753940 | 930468 |
 | fftw-scalar-double | 988802 | 22728 |
 | fftw-scalar-single | 932437 | 22728 |
 | fftw-simd-avx512-double | 3297762 | 119848 |

@@ -1,15 +1,15 @@
 // Planner calibration helper for the fast-mode ESTIMATE cost model (bench/planner/calibrate.sh).
-// Link against fftchode.cpp built with -DFFTCHODE_PLANNER_CALIBRATE and run with FFTCHODE_NUMERICS=fast.
+// Link against fft4.cpp built with -DFFT4_PLANNER_CALIBRATE and run with FFT4_NUMERICS=fast.
 //   retime --suite S --collect OUT [--flags estimate|measure|patient]
 //          plan every case and append its wisdom to OUT
-//          (FFTCHODE_PLANRAND=sigma,seed perturbs the estimated costs to sample other plans)
+//          (FFT4_PLANRAND=sigma,seed perturbs the estimated costs to sample other plans)
 //   retime --suite S --retime R [--tmin T] F1 F2 ...
 //          rebuild every distinct plan of each case from the wisdom files and time them
 //          interleaved over R rounds; per plan it prints "name ... iters median ...",
 //          "PLAN name <plan>" and "FEAT name <cost-model features>"
 // The case format and the timing/fill code follow bench/suite/fftsuite.cpp.
-#if __has_include("fftchode.h")
-#include "fftchode.h"
+#if __has_include("fft4.h")
+#include "fft4.h"
 #else
 #include <fftw3.h>
 #endif

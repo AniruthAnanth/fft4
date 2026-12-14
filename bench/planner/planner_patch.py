@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Apply the opt/planner fast-mode ESTIMATE cost model to an amalgamated fftchode.cpp
+"""Apply the opt/planner fast-mode ESTIMATE cost model to an amalgamated fft4.cpp
 (baseline-v0 or the opt/simd regeneration).
-Usage: planner_patch.py fftchode.cpp ["w0, ..., w35"]   (weights default to the shipped calibration)
+Usage: planner_patch.py fft4.cpp ["w0, ..., w35"]   (weights default to the shipped calibration)
 COLPACK_ESTIMATE=1 also lets fast ESTIMATE pick dft-colpack (off: it lost 0.4-0.7x on 2-D/3-D cases)."""
 import sys, os
 p = sys.argv[1]; s = open(p).read()
@@ -10,11 +10,11 @@ def rep(old, new, cnt=1):
     c = s.count(old)
     assert c == cnt, ('anchor count %d != %d' % (c, cnt), old[:400])
     s = s.replace(old, new)
-FAST = '::fftchode_numerics_mode()'
+FAST = '::fft4_numerics_mode()'
 O = '&pln->super.super.ops'
 
 # ---------------------------------------------------------------- globals
-GLOBAL = r'''/* ==== fftchode fast-mode ESTIMATE planner (opt/planner, FFTE-6) ====
+GLOBAL = r'''/* ==== fft4 fast-mode ESTIMATE planner (opt/planner, FFTE-6) ====
  * In fast mode FFTW_ESTIMATE searches every applicable plan (no pruning) and
  * ranks them with a cost that adds a memory-traffic and codelet-efficiency
  * model to FFTW's operation count (see X(fc_mem), X(fc_loop), X(fc_arith)).
@@ -27,67 +27,67 @@ GLOBAL = r'''/* ==== fftchode fast-mode ESTIMATE planner (opt/planner, FFTE-6) =
  * A threaded plan (X(fc_thr)) costs its parallel part divided by the lanes
  * the thread pool will actually run it on (the CPUs in the process's affinity
  * mask, fewer when the work is too small to wake a thread), plus
- * FFTCHODE_FC_SPAWN cost units per parallel region (one unit is ~0.13 ns on
+ * FFT4_FC_SPAWN cost units per parallel region (one unit is ~0.13 ns on
  * the calibration machine).
- * The unpruned search evaluates at most FFTCHODE_PLAN_BUDGET plans per
+ * The unpruned search evaluates at most FFT4_PLAN_BUDGET plans per
  * top-level plan; after that it prunes as stock ESTIMATE does.  The budget is
  * a count, not a time, so plans stay reproducible.
- * Building with -DFFTCHODE_PLANNER_CALIBRATE reads FFTCHODE_PLANW (36
- * comma-separated weights), FFTCHODE_PLANSPAWN (spawn cost),
- * FFTCHODE_PLANBUDGET (plan budget) and FFTCHODE_PLANRAND (sigma,seed: random
+ * Building with -DFFT4_PLANNER_CALIBRATE reads FFT4_PLANW (36
+ * comma-separated weights), FFT4_PLANSPAWN (spawn cost),
+ * FFT4_PLANBUDGET (plan budget) and FFT4_PLANRAND (sigma,seed: random
  * cost perturbation for sampling plans). */
 #include <thread>
-#define FFTCHODE_FC_SPAWN 1.2e5
-#define FFTCHODE_PLAN_BUDGET 10000
-static const double fftchode_fcw_default[36] = FFTCHODE_FCW_INIT;
-#ifdef FFTCHODE_PLANNER_CALIBRATE
+#define FFT4_FC_SPAWN 1.2e5
+#define FFT4_PLAN_BUDGET 10000
+static const double fft4_fcw_default[36] = FFT4_FCW_INIT;
+#ifdef FFT4_PLANNER_CALIBRATE
 #include <cmath>
-static double fftchode_fcw_[36];
-static double fftchode_rand_[2];
-static int fftchode_fcw_init_ = 0;
-static void fftchode_fcw_load(void)
+static double fft4_fcw_[36];
+static double fft4_rand_[2];
+static int fft4_fcw_init_ = 0;
+static void fft4_fcw_load(void)
 {
-     const char *e = std::getenv("FFTCHODE_PLANW"), *r = std::getenv("FFTCHODE_PLANRAND");
+     const char *e = std::getenv("FFT4_PLANW"), *r = std::getenv("FFT4_PLANRAND");
      int i;
-     for (i = 0; i < 36; ++i) fftchode_fcw_[i] = fftchode_fcw_default[i];
+     for (i = 0; i < 36; ++i) fft4_fcw_[i] = fft4_fcw_default[i];
      for (i = 0; e && *e && i < 36; ++i) {
           char *q; double x = std::strtod(e, &q);
           if (q == e) break;
-          fftchode_fcw_[i] = x; e = (*q == ',') ? q + 1 : q;
+          fft4_fcw_[i] = x; e = (*q == ',') ? q + 1 : q;
      }
      for (i = 0; r && *r && i < 2; ++i) {
           char *q; double x = std::strtod(r, &q);
           if (q == r) break;
-          fftchode_rand_[i] = x; r = (*q == ',') ? q + 1 : q;
+          fft4_rand_[i] = x; r = (*q == ',') ? q + 1 : q;
      }
-     fftchode_fcw_init_ = 1;
+     fft4_fcw_init_ = 1;
 }
-static const double *fftchode_fcw(void)
+static const double *fft4_fcw(void)
 {
-     if (!fftchode_fcw_init_) fftchode_fcw_load();
-     return fftchode_fcw_;
+     if (!fft4_fcw_init_) fft4_fcw_load();
+     return fft4_fcw_;
 }
-static double fftchode_fc_spawn(void)
+static double fft4_fc_spawn(void)
 {
-     const char *e = std::getenv("FFTCHODE_PLANSPAWN");
-     return e ? std::atof(e) : FFTCHODE_FC_SPAWN;
+     const char *e = std::getenv("FFT4_PLANSPAWN");
+     return e ? std::atof(e) : FFT4_FC_SPAWN;
 }
-static int fftchode_plan_budget(void)
+static int fft4_plan_budget(void)
 {
-     const char *e = std::getenv("FFTCHODE_PLANBUDGET");
-     return e ? std::atoi(e) : FFTCHODE_PLAN_BUDGET;
+     const char *e = std::getenv("FFT4_PLANBUDGET");
+     return e ? std::atoi(e) : FFT4_PLAN_BUDGET;
 }
 #else
-static const double *fftchode_fcw(void) { return fftchode_fcw_default; }
-static double fftchode_fc_spawn(void) { return FFTCHODE_FC_SPAWN; }
-static int fftchode_plan_budget(void) { return FFTCHODE_PLAN_BUDGET; }
+static const double *fft4_fcw(void) { return fft4_fcw_default; }
+static double fft4_fc_spawn(void) { return FFT4_FC_SPAWN; }
+static int fft4_plan_budget(void) { return FFT4_PLAN_BUDGET; }
 #endif
 
 '''
 WEIGHTS = "{ 1,1.397,1.802,2.308,4.549,0,39.11,0.9886,0,0.9091,1.066,0,0,0.8838,0.9278,0.9154,1.016,0.5812,0.7173,0.155,1.345,1.456,1.145,0.8925,0.5188,0.9154,0,1.36,8.137,9.919,0.9093,0.07543,1.262,8.516,11.2,0.0975 }"
 if len(sys.argv) > 2: WEIGHTS = '{ ' + sys.argv[2] + ' }'
 rep('''#define FFT_CPP_INNER 1
-#ifndef FFT_NO_DOUBLE''', '#define FFTCHODE_FCW_INIT ' + WEIGHTS + '\n' + GLOBAL + '''#define FFT_CPP_INNER 1
+#ifndef FFT_NO_DOUBLE''', '#define FFT4_FCW_INIT ' + WEIGHTS + '\n' + GLOBAL + '''#define FFT_CPP_INNER 1
 #ifndef FFT_NO_DOUBLE''')
 
 # ---------------------------------------------------------------- flags
@@ -107,17 +107,17 @@ rep('''     map_flags(&flags, &flags, self_flagmap, NELEM(self_flagmap));
 # ---------------------------------------------------------------- search budget
 rep('''     int nprob;    /* number of problems evaluated */
 };''', '''     int nprob;    /* number of problems evaluated */
-     int fc_nplan0; /* fftchode fast mode: nplan when the top-level plan began */
+     int fc_nplan0; /* fft4 fast mode: nplan when the top-level plan began */
 };''')
 rep('''     p->nplan = p->nprob = 0;''', '''     p->nplan = p->nprob = 0;
      p->fc_nplan0 = 0;''')
-rep('''static plan *search0(planner *ego, const problem *p, unsigned *slvndx, ''', '''/* fftchode fast mode: once a top-level ESTIMATE plan has evaluated more than
+rep('''static plan *search0(planner *ego, const problem *p, unsigned *slvndx, ''', '''/* fft4 fast mode: once a top-level ESTIMATE plan has evaluated more than
    the plan budget, the rest of its search prunes as stock ESTIMATE does.
    Highly composite sizes otherwise multiply the unpruned search. */
 static int fc_over_budget(const planner *ego)
 {
      return ESTIMATEP(ego) && %s
-\t  && ego->nplan - ego->fc_nplan0 > ::fftchode_plan_budget();
+\t  && ego->nplan - ego->fc_nplan0 > ::fft4_plan_budget();
 }
 
 static plan *search0(planner *ego, const problem *p, unsigned *slvndx, ''' % FAST)
@@ -135,7 +135,7 @@ rep('''typedef struct {
      double mul;
      double fma;
      double other;
-     /* fftchode fast mode: [0-3] cache lines fetched from L1, L2, L3, DRAM;
+     /* fft4 fast mode: [0-3] cache lines fetched from L1, L2, L3, DRAM;
         [4] child-plan calls in loops; [5-32] codelet arithmetic by register
         width (scalar, 128, 256, 512 bits) x family (n1 n2 t1 t2 t3 q1 real);
         [33] arithmetic of codelets with radix > 16; [34] cost-unit adjustment
@@ -163,7 +163,7 @@ rep('''     dst->other = m * a->other + b->other;
      }
 }
 
-/* fftchode fast-mode cost model.  Cache levels: L1 32 KiB (8-way, 64 sets),
+/* fft4 fast-mode cost model.  Cache levels: L1 32 KiB (8-way, 64 sets),
    L2 1 MiB, L3 32 MiB, then DRAM; 64-byte lines. */
 static int fc_level(double span)
 {
@@ -272,7 +272,7 @@ extern "C" void X(fc_vops)(opcnt *o, const char *nam, INT r, INT v, INT cnt, INT
 /* The fast-mode cost of an operation count, in the units of X(iestimate_cost). */
 extern "C" double X(fc_cost)(const opcnt *o)
 {
-     const double *w = ::fftchode_fcw(), *l = o->fcl;
+     const double *w = ::fft4_fcw(), *l = o->fcl;
      double a = o->add + o->mul
 #if HAVE_FMA
           + o->fma;
@@ -298,7 +298,7 @@ extern "C" void X(fc_thr)(opcnt *o, int nthr)
      lanes = X(fc_lanes)(o->add + o->mul + 2 * o->fma + o->other, nthr);
      if (lanes <= 1) return;
      o->fcl[34] -= (1.0 - (double)((nthr + lanes - 1) / lanes) / nthr) * X(fc_cost)(o)
-	  - ::fftchode_fc_spawn();
+	  - ::fft4_fc_spawn();
 }''')
 
 # ---------------------------------------------------------------- estimator
@@ -306,16 +306,16 @@ rep('''\t  + pln->ops.other;
      if (ego->cost_hook)''', '''\t  + pln->ops.other;
      if (%s) {
           cost = X(fc_cost)(&pln->ops);
-#ifdef FFTCHODE_PLANNER_CALIBRATE
-          if (::fftchode_rand_[0] > 0) {
+#ifdef FFT4_PLANNER_CALIBRATE
+          if (::fft4_rand_[0] > 0) {
                md5 m;
                X(md5begin)(&m);
-               X(md5unsigned)(&m, (unsigned)::fftchode_rand_[1]);
+               X(md5unsigned)(&m, (unsigned)::fft4_rand_[1]);
                p->adt->hash(p, &m);
                X(md5putb)(&m, &pln->ops, sizeof(pln->ops));
                X(md5putb)(&m, &pln->adt, sizeof(pln->adt));
                X(md5end)(&m);
-               cost *= std::exp(::fftchode_rand_[0] * (2.0 * (double)(m.s[0] & 0xffffff) / 16777216.0 - 1.0));
+               cost *= std::exp(::fft4_rand_[0] * (2.0 * (double)(m.s[0] & 0xffffff) / 16777216.0 - 1.0));
           }
 #endif
      }
@@ -328,7 +328,7 @@ rep('''extern "C" double X(estimate_cost)(const X(plan) p)
 {
      return X(iestimate_cost)(X(the_planner)(), p->pln, p->prb);
 }
-#ifdef FFTCHODE_PLANNER_CALIBRATE
+#ifdef FFT4_PLANNER_CALIBRATE
 extern "C" void X(fc_dev_ops)(const X(plan) p, double *o)
 {
      const opcnt *c = &p->pln->ops;
@@ -506,7 +506,7 @@ for esz in ('2 * sizeof(R)', 'sizeof(R)', 'sizeof(R)'):
 \t  X(fc_loop)(%s, p->sz, p->vecsz, vdim, %s);''' % (FAST, O, esz) + s[a + len(old):]
 s = s.replace('3.14159; /* MAGIC to prefer', '3.14159; /* magic to prefer')
 
-# ---------------------------------------------------------------- fftchode SIMD solvers (opt/simd), if present
+# ---------------------------------------------------------------- fft4 SIMD solvers (opt/simd), if present
 if 'XSIMD_STRING("dft-colpack")' in s and os.environ.get('COLPACK_ESTIMATE') == '1':
     rep('''     if (!(1
 \t   && !ESTIMATEP(plnr)
@@ -537,7 +537,7 @@ if 'XSIMD_STRING("rdft2-pair")' in s:
      X(fc_mem)(&pln->super.super.ops, 1, 2 * b2, cv, n / 2 + 1, cs, 2 * sizeof(R), npairs / b2, 2 * b2 * cv);''')
 
 # ---------------------------------------------------------------- threaded solvers
-# the fftchode pool runs vrank blocks whose outputs start under a line apart on the caller
+# the fft4 pool runs vrank blocks whose outputs start under a line apart on the caller
 VGUARD = ' && X(iabs)(pln->ots) * (INT)sizeof(R) >= 64' if 'static int max_lanes = 1;' in s else ''
 rep('''     for (i = 0; i < nthr; ++i) {
 \t  X(ops_add2)(&cldrn[i]->ops, &pln->super.super.ops);
@@ -560,7 +560,7 @@ rep('''\t  pln->super.super.could_prune_now_p |= cldws[i]->could_prune_now_p;
      X(ops_add2)(&cld->ops, &pln->super.super.ops);
 ''' % FAST, 2)
 
-# ---------------------------------------------------------------- fftchode column buffering, if present
+# ---------------------------------------------------------------- fft4 column buffering, if present
 # The shadow (the child replanned for the buffered columns) must have the
 # child's structure only so that baseline mode stays bit-identical.  The fast
 # cost model plans the buffered problem differently from the strided one, so
@@ -618,7 +618,7 @@ if 'extern "C" plan *X(mkplan_shadow)' in s:
 # ---------------------------------------------------------------- lanes of a parallel region
 if 'static int max_lanes = 1;' in s:
     rep('''extern "C" double X(spawn_work)(plan **plns, int n)
-{''', '''/* fftchode fast-mode cost model: the lanes X(spawn_loop_work) would run nthr
+{''', '''/* fft4 fast-mode cost model: the lanes X(spawn_loop_work) would run nthr
    blocks of the given work on, with every spare lane free. */
 extern "C" int X(fc_lanes)(double work, int nthr)
 {
@@ -653,11 +653,11 @@ else:
 extern "C" void X(fc_thr)(opcnt *o, int nthr)
 {''')
     rep('''#include <thread>
-#define FFTCHODE_FC_SPAWN''', '''#include <thread>
+#define FFT4_FC_SPAWN''', '''#include <thread>
 #if defined(__linux__)
 #include <sched.h>
 #endif
-#define FFTCHODE_FC_SPAWN''')
+#define FFT4_FC_SPAWN''')
 
 open(p, 'w').write(s)
 print('planner patch applied to', p)

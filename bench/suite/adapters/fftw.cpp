@@ -1,8 +1,8 @@
 // FFTW-API adapter on top of harness.h.  Only used to prove that harness.h reproduces fftsuite.cpp: built against the
 // same FFTW-API library, --mode hash must print the same fnv64 lines as fftsuite (see bench/suite/comparators.sh verify step).
 #include "harness.h"
-#if __has_include(<fftchode.h>)
-#include <fftchode.h>
+#if __has_include(<fft4.h>)
+#include <fft4.h>
 #else
 #include <fftw3.h>
 #endif
