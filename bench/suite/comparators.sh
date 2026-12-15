@@ -6,7 +6,7 @@
 # Steps (default: all, in this order; every step is idempotent and guarded by a stamp in <outdir>/stamps):
 #   fetch      pinned sources (git commits / sha256-checked tarballs / pinned pip wheels)
 #   fftw       upstream FFTW 3.3.10: simd-all (sse2+avx+avx2+avx512), simd-avx2, long-double reference (gcc, FFTW's own CFLAGS),
-#              and fftw-matched: simd-all built with clang $FL_MATCHED like fftchode
+#              and fftw-matched: simd-all built with clang $FL_MATCHED like fft4
 #   aocl       AMD AOCL-FFTW 6.0.0 (amd-opt, app-opt layer on and off), threads, d + s; aocl-matched: no app-opt, clang $FL_MATCHED
 #   mkl        oneMKL (pip wheels in a venv) static DFTI
 #   libs       ducc0, pocketfft, PFFFT, KissFFT, FFTE 7.0 libraries
@@ -222,11 +222,11 @@ do_harness() {
   mkdir -p "$B/obj"; : > "$B/ids.txt"
   $HCC -O2 -c "$REPO/bench/src/memtrack_stub.c" -o "$B/obj/memtrack_stub.o"
   $HCC -O2 -c "$REPO/bench/src/memtrack.c" -o "$B/obj/memtrack.o"
-  ( cd "$REPO" && make CXX="$HCXX" build/fftchode.o >/dev/null )
-  # baseline = this repository's fftchode.o (FFTW API): the fftsuite harness and the adapter harness on the same object prove the two harnesses agree
-  INC="$REPO/src" REF="$I/fftw-ref-l/lib/libfftw3l.a" CC=$HCC CXX=$HCXX "$HERE/build.sh" "$BIN/fftchode" "$REPO/build/fftchode.o"
+  ( cd "$REPO" && make CXX="$HCXX" build/fft4.o >/dev/null )
+  # baseline = this repository's fft4.o (FFTW API): the fftsuite harness and the adapter harness on the same object prove the two harnesses agree
+  INC="$REPO/src" REF="$I/fftw-ref-l/lib/libfftw3l.a" CC=$HCC CXX=$HCXX "$HERE/build.sh" "$BIN/fft4" "$REPO/build/fft4.o"
   $HCXX -std=c++17 -O2 -I"$HERE/adapters" -I"$REPO/src" -c "$HERE/adapters/fftw.cpp" -o "$B/obj/fftw-adapter.o"
-  $HCXX "$B/obj/fftw-adapter.o" "$B/obj/memtrack_stub.o" "$REPO/build/fftchode.o" -pthread -lm -o "$BIN/fftchode-harness"
+  $HCXX "$B/obj/fftw-adapter.o" "$B/obj/memtrack_stub.o" "$REPO/build/fft4.o" -pthread -lm -o "$BIN/fft4-harness"
   have fftw || { echo "fftw step must run first" >&2; return 1; }
   fftw_api fftw-all fftw-all-d fftw-all-s; fftw_api fftw-avx2 fftw-avx2-d fftw-avx2-s; fftw_api fftw-matched fftw-matched-d fftw-matched-s
   # AOCL's libfftw3.a and libfftw3f.a both define the un-prefixed global wisdom_write_set (a flag; wisdom is unused here): allow the duplicate

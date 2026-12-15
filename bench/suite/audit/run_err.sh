@@ -8,9 +8,9 @@ run() {
     env $env timeout 600 $bin --suite $S/frozen.txt --only $name --threads 1 --mode err "$@" >> $OUT/$lab.txt 2>/dev/null || echo "$name FAIL timeout/crash" >> $OUT/$lab.txt
   done < $S/frozen.txt; echo "$lab done"; }
 run base X=1 $B/base-err
-run fc-bit X=1 $C/fftchode-err
-run fc-fast FFTCHODE_NUMERICS=fast $C/fftchode-err
-run fc-fast-measure FFTCHODE_NUMERICS=fast $C/fftchode-err --plan measure
+run fc-bit X=1 $C/fft4-err
+run fc-fast FFT4_NUMERICS=fast $C/fft4-err
+run fc-fast-measure FFT4_NUMERICS=fast $C/fft4-err --plan measure
 run fftw-est X=1 $C/fftw-all-err
 run fftw-measure X=1 $C/fftw-all-err --plan measure
 run aocl-est X=1 $C/aocl-noapp-err

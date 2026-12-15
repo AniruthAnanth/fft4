@@ -4,8 +4,8 @@
 // SIMD codelets and the paired real-column solver (odd/even n, odd/even column counts,
 // strided, batched, multi-dimensional, r2c and c2r).
 //   fast_check [--verbose]     exit status 0 = all within tolerance
-#if __has_include("fftchode.h")
-#include "fftchode.h"
+#if __has_include("fft4.h")
+#include "fft4.h"
 #else
 #include <fftw3.h>
 #endif
@@ -16,7 +16,7 @@
 #include <string>
 #include <vector>
 
-extern "C" void fftchode_set_numerics(int mode);
+extern "C" void fft4_set_numerics(int mode);
 
 template <class T> struct A;
 #define FC_API(T, P)                                                                              \
@@ -50,7 +50,7 @@ template <class T> static void run(const char *label, char kind, std::vector<fft
     T *outs[2] = {o0, o1};
     long double npts = 1; for (auto &x : d) npts *= x.n;
     for (int mode = 0; mode < 2; mode++) {
-        fftchode_set_numerics(mode);
+        fft4_set_numerics(mode);
         memset(outs[mode], 0, sizeof(T) * olen);
         typename X::plan p;
         int r = (int)d.size();
@@ -62,7 +62,7 @@ template <class T> static void run(const char *label, char kind, std::vector<fft
         X::exec(p);
         X::destroy(p);
     }
-    fftchode_set_numerics(0);
+    fft4_set_numerics(0);
     double se = 0, sr = 0;
     for (long long i = 0; i < olen; i++) { double e = (double)o1[i] - (double)o0[i]; se += e * e; sr += (double)o0[i] * o0[i]; }
     double rel = sr > 0 ? std::sqrt(se / sr) : std::sqrt(se);

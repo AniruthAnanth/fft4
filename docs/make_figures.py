@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Figures for docs/fftchode.tex, from the audited per-case CSV in bench/results/audit.
+"""Figures for docs/fft4.tex, from the audited per-case CSV in bench/results/audit.
 
     python3 docs/make_figures.py        # writes docs/fig-scaling.pdf
 """
@@ -25,9 +25,9 @@ def gm(xs):
 
 def fig_scaling():
     libs = [
-        ("fc-fast-measure", "fftchode fast, MEASURE", "k", "-", "s"),
-        ("fc-fast", "fftchode fast, ESTIMATE", "k", "-", "o"),
-        ("fc-bit", "fftchode bit-identical", "k", "-", "^"),
+        ("fc-fast-measure", "fft4 fast, MEASURE", "k", "-", "s"),
+        ("fc-fast", "fft4 fast, ESTIMATE", "k", "-", "o"),
+        ("fc-bit", "fft4 bit-identical", "k", "-", "^"),
         ("fftw-pool-measure", "FFTW MEASURE, persistent pool", "tab:blue", "--", "s"),
         ("fftw-measure", "FFTW MEASURE, stock threads", "tab:blue", ":", "s"),
         ("aocl-pool-measure", "AOCL MEASURE, persistent pool", "tab:red", "--", "s"),

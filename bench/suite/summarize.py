@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Summarize the fftchode benchmark results in bench/results/ into bench/results/SUMMARY.md.
+"""Summarize the fft4 benchmark results in bench/results/ into bench/results/SUMMARY.md.
 
 Inputs (all written by bench/suite/compare.py or fftsuite --mode mem/err, then copied here):
   frozen-t{1,8}.csv heldout-t{1,8}.csv ablation-t{1,8}.csv
@@ -54,7 +54,7 @@ def kindname(case):
 
 out = []
 w = out.append
-w("# fftchode benchmark summary\n")
+w("# fft4 benchmark summary\n")
 w("Machine: AMD EPYC (Zen 4) cloud VM, 4 cores / 8 threads, AVX-512, 32 GB; Ubuntu 24.04, clang 18.1.3. "
   "Every figure is a geometric-mean speedup over baseline-v0 (FFTW 3.3.10 scalar in one file, clang -O2 -ffp-contract=off) "
   "measured in the same interleaved run; 95% confidence intervals come from a paired bootstrap over rounds. "
@@ -69,7 +69,7 @@ if os.path.exists(audit):
 
 w("## Headline\n")
 w("| build | suite | 1 thread | 8 threads |\n|---|---|---|---|")
-for lab, nm in (("final2", "fftchode baseline mode (bit-identical)"), ("final2-fast", "fftchode fast mode")):
+for lab, nm in (("final2", "fft4 baseline mode (bit-identical)"), ("final2-fast", "fft4 fast mode")):
     for suite in ("frozen", "heldout"):
         cells = []
         for t in (1, 8):
@@ -78,14 +78,14 @@ for lab, nm in (("final2", "fftchode baseline mode (bit-identical)"), ("final2-f
             sp = [float(r["speedup"]) for r in rows]
             cells.append("%.3f" % gm(sp))
         w("| %s | %s | %s | %s |" % (nm, suite, cells[0], cells[1]))
-w("\nConfidence intervals for these rows are in the run summaries (docs/fftchode.pdf, Table 2).\n")
+w("\nConfidence intervals for these rows are in the run summaries (docs/fft4.pdf, Table 2).\n")
 
 w("## Ablation (frozen suite, 5 rounds): remove one change from the final build\n")
 w("| build | 1 thread | 8 threads |\n|---|---|---|")
 names = {"final2": "baseline mode, all changes", "basenomv": "baseline mode without per-ISA scalar codelets",
          "final2-fast": "fast mode, all changes", "noplan": "fast mode without the cost-model planner (stock ESTIMATE)",
          "nosimd": "fast mode without SIMD codelets", "nomv": "fast mode without per-ISA scalar codelets",
-         "nosolv": "fast mode without fftchode's fast solvers (pair/embed/colpack)"}
+         "nosolv": "fast mode without fft4's fast solvers (pair/embed/colpack)"}
 ab = {t: speedups(load("ablation-t%d.csv" % t)) for t in (1, 8)}
 for k, v in names.items():
     w("| %s | %.3f | %.3f |" % (v, gm(ab[1][k].values()), gm(ab[8][k].values())))
@@ -102,8 +102,8 @@ for t in (1, 8):
     me = mea.get("final2-fast", {}); mm = mea.get("final2-measure", {})
     w("\n## Against the fastest comparator, %d thread%s\n" % (t, "" if t == 1 else "s"))
     w("Comparators: " + ", ".join("%s (%d cases, geomean %.2f)" % (l, len(v), gm(v.values())) for l, v in sorted(comp.items())) + ".\n")
-    w("Ratio = fftchode speedup / best comparator speedup in that cell (>1: fftchode faster). "
-      "'ESTIMATE' is fftchode fast mode with ESTIMATE planning (MATLAB's mode); 'MEASURE' is fftchode fast mode with FFTW_MEASURE.\n")
+    w("Ratio = fft4 speedup / best comparator speedup in that cell (>1: fft4 faster). "
+      "'ESTIMATE' is fft4 fast mode with ESTIMATE planning (MATLAB's mode); 'MEASURE' is fft4 fast mode with FFTW_MEASURE.\n")
     w("| precision | type | class | cells | ESTIMATE | MEASURE | cells won (MEASURE) | fastest comparator most often |\n|---|---|---|---|---|---|---|---|")
     groups = defaultdict(list)
     for c in me:
@@ -118,7 +118,7 @@ for t in (1, 8):
         top = max(sorted(set(x[3] for x in g)), key=lambda l: sum(1 for x in g if x[3] == l))
         w("| %s | %s | %s | %d | %.2f | %.2f | %d | %s |" % (k[0], k[1], k[2], len(g), gm(e), gm(m), sum(1 for x in m if x >= 1), top))
     w("| all | | | %d | %.2f | %.2f | %d | |" % (len(allE), gm(allE), gm(allM), wonM))
-    w("\nCells where fftchode (MEASURE) is at least as fast as every comparator: %d of %d; with ESTIMATE: %d.\n" % (wonM, len(allM), wonE))
+    w("\nCells where fft4 (MEASURE) is at least as fast as every comparator: %d of %d; with ESTIMATE: %d.\n" % (wonM, len(allM), wonE))
 
 mem = load("memory.csv")
 if mem:

@@ -1,6 +1,6 @@
 // Frozen-suite FFT benchmark (FFTE-6). Reads a case list and, for each case, plans with
 // FFTW_ESTIMATE through the FFTW3 API and measures plan time and execution time separately.
-// Links against any FFTW3-API object: this repo's fftchode.o (any revision) or upstream libfftw3[f].
+// Links against any FFTW3-API object: this repo's fft4.o (any revision) or upstream libfftw3[f].
 //
 //   fftsuite --suite FILE --threads N [--mode time|mem|hash|plan|err] [--batches K] [--tmin S] [--only NAME]
 //            [--plan estimate|measure|patient]   (default estimate; MATLAB's mode)  [--pool spin]
@@ -15,8 +15,8 @@
 // time: name threads plan_s iters t_1..t_K cpu c_1..c_K  (wall and process CPU seconds per transform)
 // mem : name threads heap_live_after_plan heap_peak_plan_exec (bytes above the I/O buffers)
 // hash: name threads fnv64(output)   err (needs -DFFTSUITE_REF and libfftw3l): name rel_rms rel_max
-#if __has_include("fftchode.h")
-#include "fftchode.h"
+#if __has_include("fft4.h")
+#include "fft4.h"
 #else
 #include <fftw3.h>
 #endif
@@ -173,7 +173,7 @@ static bool parse(const std::string &line, Case &c) {
 
 
 // --pool spin: FFTW 3.3.10's fftw_threads_set_callback backed by a persistent pool with the same wait policy as
-// fftchode's own pool (workers spin 100 us for new work before sleeping, the caller spins 1 ms while joining).
+// fft4's own pool (workers spin 100 us for new work before sleeping, the caller spins 1 ms while joining).
 // Without it, upstream FFTW wakes its workers through semaphores on every parallel loop.
 struct SpinPool {
     std::vector<std::thread> th; std::mutex m; std::condition_variable cv;

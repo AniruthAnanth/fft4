@@ -11,7 +11,7 @@ import argparse, glob, math, os, re, statistics, collections, random
 POOL_T1 = {"fftw-pool-est": "fftw-est", "fftw-pool-measure": "fftw-measure", "aocl-pool-measure": "aocl-measure"}
 SINGLE = ["kissfft", "ffte", "pffft-native"]
 PLANLESS = ["ducc0-nofm", "pocketfft-native", "pffft-native", "kissfft", "ffte"]
-LEVELS = {  # matched planning level: fftchode variant vs comparators planned at the same FFTW level (+ libraries without a planner)
+LEVELS = {  # matched planning level: fft4 variant vs comparators planned at the same FFTW level (+ libraries without a planner)
     "ESTIMATE": ("fc-fast", ["fftw-est", "fftw-pool-est", "aocl-est"] + PLANLESS),
     "MEASURE": ("fc-fast-measure", ["fftw-measure", "fftw-pool-measure", "aocl-measure", "aocl-pool-measure"] + PLANLESS),
 }
@@ -93,7 +93,7 @@ def main():
         row.append("%.2f" % gm(S[k][c][1] / S[(l, 1)][c][1] for c in cc) if cc else "-")
         P("| " + " | ".join(row) + " |")
     # head-to-head
-    P("\n## fftchode fast mode over each FFTW/AOCL configuration (suite geomean of time ratios, common cases)\n")
+    P("\n## fft4 fast mode over each FFTW/AOCL configuration (suite geomean of time ratios, common cases)\n")
     P("| pair | " + " | ".join("T=%d" % T for T in Ts) + " | best T each |"); P("|---|" + "---|" * (len(Ts) + 1))
     for fc, cm in [("fc-fast", "fftw-est"), ("fc-fast", "fftw-pool-est"), ("fc-fast", "fftw-measure"), ("fc-fast", "fftw-pool-measure"), ("fc-fast-measure", "fftw-measure"), ("fc-fast-measure", "fftw-pool-measure"),
                    ("fc-fast", "aocl-est"), ("fc-fast-measure", "aocl-measure"), ("fc-fast-measure", "aocl-pool-measure"), ("fc-bit", "fftw-est"), ("fc-bit", "base")]:
@@ -106,9 +106,9 @@ def main():
         row.append("%.2f" % gm(best[(cm, c)][0] / best[(fc, c)][0] for c in cc) if cc else "-")
         P("| " + " | ".join(row) + " |")
     # per-cell best
-    P("\n## Ratio to the fastest comparator per cell (fftchode speed / fastest comparator's speed; >1 = fftchode faster)\n")
+    P("\n## Ratio to the fastest comparator per cell (fft4 speed / fastest comparator's speed; >1 = fft4 faster)\n")
     P("Comparators that cannot do a cell are absent from that cell. oneMKL is excluded (generic SSE2 kernels on this AMD CPU) and shown separately. ducc0 is the IEEE (no -ffast-math) build.\n")
-    P("| fftchode variant | comparators | condition | geomean ratio | cells won | cells |"); P("|---|---|---|---|---|---|")
+    P("| fft4 variant | comparators | condition | geomean ratio | cells won | cells |"); P("|---|---|---|---|---|---|")
     def cellratio(fcl, cmps, T=None, use_best=False, extra=()):
         rs = []; won = 0
         for c in cases:
@@ -138,7 +138,7 @@ def main():
             v = sorted(x[2] for x in S[(l, T)].values())
             P("| %s | %d | %.3g | %.3g | %.3g | %.1f |" % (l, T, statistics.median(v), v[int(0.9 * (len(v) - 1))], v[-1], sum(v)))
     P("\n## Planning budget: break-even execution counts\n")
-    P("Per case, A = the fftchode variant, B = the comparator. When one side plans longer but runs faster, it pays off after n* = (extra plan time) / (time saved per execution) executions. Columns: cases where A is faster to plan and to run; cases where B is; cases where A plans longer and runs faster (median and 90th-percentile n*); cases where B plans longer and runs faster (same).\n")
+    P("Per case, A = the fft4 variant, B = the comparator. When one side plans longer but runs faster, it pays off after n* = (extra plan time) / (time saved per execution) executions. Columns: cases where A is faster to plan and to run; cases where B is; cases where A plans longer and runs faster (median and 90th-percentile n*); cases where B plans longer and runs faster (same).\n")
     P("| A vs B | T | A dominates | B dominates | A plans longer, runs faster: cases / median n* / p90 n* | B plans longer, runs faster: cases / median n* / p90 n* | cases |"); P("|---|---|---|---|---|---|---|")
     for A, Bc in [("fc-fast", "fftw-est"), ("fc-fast", "aocl-est"), ("fc-fast", "fftw-measure"), ("fc-fast", "aocl-measure"), ("fc-fast-measure", "fftw-measure"), ("fc-fast-measure", "aocl-measure")]:
         for T in sorted({Ts[0], Ts[-1]}):

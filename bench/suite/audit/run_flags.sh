@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# E2: compiler-flag study. matched = clang 18 -O2 -ffp-contract=off (fftchode's release flags); recommended = each library's own.
+# E2: compiler-flag study. matched = clang 18 -O2 -ffp-contract=off (fft4's release flags); recommended = each library's own.
 set -euo pipefail
 W=${AUDIT_WORK:-$HOME/.capy/work/audit}; B=$W/bin; C=$W/c/bin; S=$(cd "$(dirname "$0")/.." && pwd); OUT=$W/runs/flags; mkdir -p $OUT
 python3 -I $S/compare.py --suite $S/frozen.txt --threads 1 --rounds 3 --out $OUT \

@@ -1,7 +1,7 @@
 # Comparator adapters (FFTE-6)
 
 Every comparator library is driven through the same case-file format and prints the same lines as `bench/suite/fftsuite.cpp`,
-so `bench/suite/compare.py` interleaves them with fftchode (`compare.py --suite bench/suite/frozen.txt label=bin ...`).
+so `bench/suite/compare.py` interleaves them with fft4 (`compare.py --suite bench/suite/frozen.txt label=bin ...`).
 
     bench/suite/comparators.sh <outdir>             # fetch pinned sources, build libraries, build every harness binary (idempotent)
     bench/suite/verify-comparators.sh <outdir>      # harness equivalence + accuracy of every binary vs long-double FFTW
@@ -20,7 +20,7 @@ Units: seconds per transform, both directions unnormalized. Unsupported case: `<
 | `pocketfft-matched`, `pocketfft-native` | pocketfft C++ (bench/versions.sh pin), plan cache 16 | adapters/pocketfft.cpp |
 | `pffft-matched`, `pffft-native` | marton78/pffft efc1dd2 | adapters/pffft.cpp |
 | `kissfft`, `ffte` | pinned builds of bench/ (matched flags only) | adapters/kissfft*.cpp, adapters/ffte.cpp |
-| `fftchode` | this repo's build/fftchode.o in fftsuite.cpp (baseline for verification) | |
+| `fft4` | this repo's build/fft4.o in fftsuite.cpp (baseline for verification) | |
 
 *matched* = `-O2 -ffp-contract=off`, no `-m` flags (clang 18, as bench/); *native* = the library's own recommended flags
 (ducc0 `-O3 -ffast-math -march=native`, pocketfft and pffft `-O3 -march=native`). FFTW-API binaries have `<id>-estimate|-measure|-patient`

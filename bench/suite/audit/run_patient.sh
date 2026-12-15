@@ -6,5 +6,5 @@ mk() { printf '#!/bin/sh\n%sexec env CASE_TIMEOUT=${CASE_TIMEOUT:-180} python3 -
 mk fftw-patient "" $C/fftw-all ""
 mk fftw-pool-patient "" $C/fftw-all "--pool spin"
 mk aocl-patient "" $C/aocl-noapp ""
-mk fc-fast-patient "FFTCHODE_NUMERICS=fast " $B/fc ""
+mk fc-fast-patient "FFT4_NUMERICS=fast " $B/fc ""
 python3 -I $S/compare.py --suite $S/frozen.txt --threads 1 --rounds 2 --out $OUT base=$B/base fc-fast-patient=$W/wrap/fc-fast-patient fftw-patient=$W/wrap/fftw-patient aocl-patient=$W/wrap/aocl-patient
